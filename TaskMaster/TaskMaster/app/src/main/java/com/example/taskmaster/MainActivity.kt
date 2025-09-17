@@ -61,6 +61,7 @@ import com.example.taskmaster.services.MyFirebaseMessagingService
 import com.google.firebase.messaging.FirebaseMessaging
 import java.util.Locale
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.taskmaster.data.TaskRepository
 import com.example.taskmaster.data.local.TaskDatabase
@@ -68,6 +69,7 @@ import com.example.taskmaster.ui.tasks.TaskDetailViewModel
 import com.example.taskmaster.ui.tasks.TaskDetailViewModelFactory
 import com.example.taskmaster.ui.tasks.TaskListViewModel
 import com.example.taskmaster.ui.tasks.TaskListViewModelFactory
+import com.example.taskmaster.utils.FcmTokenManager
 
 class MainActivity : ComponentActivity() {
 
@@ -87,6 +89,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FcmTokenManager.initialize()
+
         askNotificationPermission()
         setContent {
             // TaskMasterTheme is the custom theme we created.
@@ -105,18 +109,16 @@ class MainActivity : ComponentActivity() {
     }
 
     // --- ADD THIS LAUNCHER ---
+    // The permission launcher now has a much simpler job
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            // Permission is granted. Get the token and save it.
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    MyFirebaseMessagingService.sendTokenToFirestore(task.result)
-                }
-            }
+            Log.d("FCM_DEBUG", "Notification permission GRANTED.")
+            // The FcmTokenManager will handle getting and saving the token.
+            // We don't need to do anything else here.
         } else {
-            // Explain to the user that the feature is unavailable
+            Log.d("FCM_DEBUG", "Notification permission DENIED.")
         }
     }
 

@@ -2,6 +2,7 @@ package com.example.taskmaster.services
 
 
 import android.util.Log
+import com.example.taskmaster.utils.FcmTokenManager
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
@@ -16,9 +17,9 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
      */
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Log.d("FCM", "New FCM Token: $token")
-        // When we get a new token, we need to save it to the user's profile
-        sendTokenToFirestore(token)
+        Log.d("FCM", "A new token was generated: $token")
+        // Delegate the logic to our central manager
+        FcmTokenManager.onNewToken(token)
     }
 
     /**
@@ -32,14 +33,12 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
-        fun sendTokenToFirestore(token: String?) {
-            if (token == null) return
-            // We only save the token if a user is logged in
-            val userId = Firebase.auth.currentUser?.uid ?: return
+        fun sendTokenToFirestore(token: String?, userId: String?) {
+            if (token == null || userId == null) {
+                Log.w("FCM_SEND", "Cannot save token, token or userId is null.")
+                return
+            }
 
-            // Save the token in a new collection "fcmTokens"
-            // A user can have multiple devices, so we use the token as the document ID
-            // to avoid duplicates for the same device.
             val tokenInfo = mapOf(
                 "userId" to userId,
                 "token" to token,
@@ -47,10 +46,10 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             )
 
             Firebase.firestore.collection("fcmTokens")
-                .document(token) // Use token as ID to prevent duplicates
+                .document(token)
                 .set(tokenInfo)
-                .addOnSuccessListener { Log.d("FCM", "Token successfully saved to Firestore.") }
-                .addOnFailureListener { e -> Log.w("FCM", "Error saving token", e) }
+                .addOnSuccessListener { Log.d("FCM_SEND", "Token successfully saved for user: $userId") }
+                .addOnFailureListener { e -> Log.w("FCM_SEND", "Error saving token", e) }
         }
     }
 }
